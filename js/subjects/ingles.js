@@ -49,6 +49,7 @@
   };
   // spell: tap the letters in order. Repeated letters are interchangeable
   // (byLabel), so either "p" of "apple" or "t" of "toilet" is right.
+  // w.say: what is heard when it differs from the word spelt ("go kayaking" → kayaking)
   const spellable = (list) => list.filter((w) => /^[a-z]{3,8}$/.test(w.en));
   const gSpell = (list) => () => {
     const w = R.pick(spellable(list)), letters = w.en.split('');
@@ -56,8 +57,8 @@
     let mixed;
     do { mixed = R.shuffle(items); } while (mixed.map((x) => x.label).join('') === w.en);
     return {
-      type: 'order', byLabel: true, prompt: `<span class="hero">${w.e}</span> Escucha y ordena las letras.`, listen: w.en, items: mixed,
-      hint: 'Escúchalo otra vez despacio: ¿con qué sonido empieza?', explain: meaning(w),
+      type: 'order', byLabel: true, prompt: `<span class="hero">${w.e}</span> Escucha y ordena las letras.`, listen: w.say || w.en, items: mixed,
+      hint: 'Escúchalo otra vez despacio: ¿con qué sonido empieza?', explain: w.say ? `${en(w.say)} ${w.e} = ${w.es}` : meaning(w),
     };
   };
   // memory pairs; each card says its English word when it turns.
@@ -314,6 +315,174 @@
   const HOBBIES = words('football, ⚽, fútbol; basketball, 🏀, baloncesto; tennis, 🎾, tenis; swimming, 🏊, natación; cycling, 🚴, ciclismo; skating, ⛸️, patinaje; dancing, 💃, baile; reading, 📖, lectura; painting, 🎨, pintura; singing, 🎤, canto; chess, ♟️, ajedrez; fishing, 🎣, pesca; skiing, ⛷️, esquí; surfing, 🏄, surf; volleyball, 🏐, voleibol');
   const FEELINGS = words('happy, 😀, contento; sad, 😢, triste; angry, 😠, enfadado; scared, 😨, asustado; tired, 😴, cansado; bored, 🥱, aburrido; surprised, 😲, sorprendido; excited, 🤩, emocionado; worried, 😟, preocupado; hungry, 😋, con hambre; sick, 🤒, enfermo; shy, 😳, tímido');
 
+  // ---------- grammar exercises (textbook units) ----------
+  // choose the form: a sentence with a gap ("___") and options; one is right.
+  // q: { gap, right, wrong: [..], full, rule }
+  const GAP = '<b class="gap">____</b>';
+  const formQ = (q) => {
+    const wrong = [...new Set(q.wrong.filter((x) => x !== q.right))].slice(0, 2);
+    return {
+      type: 'choice', prompt: `Elige lo que falta: <span class="word-en">${q.gap.replace('___', GAP)}</span>`,
+      options: R.shuffle([q.right, ...wrong]).map((o) => opt(en(o), o === q.right)),
+      hint: q.hint, explain: `${en(q.full)} ${q.rule}`, explainListen: q.full,
+    };
+  };
+  // order the words: tiles without the final mark; the first word is lower-cased
+  // (unless it is a name or "I") so the capital letter gives no clue.
+  const NAMES = ['I', 'Tom', 'Emma', 'Daisy', 'Hugo'];
+  const orderQ = (sentence) => {
+    const ws = sentence.replace(/[.?!]$/, '').split(' ');
+    if (!NAMES.includes(ws[0])) ws[0] = ws[0].toLowerCase();
+    const items = ws.map((w, i) => ({ label: w, rank: i }));
+    let mixed;
+    do { mixed = R.shuffle(items); } while (mixed.map((x) => x.label).join(' ') === ws.join(' '));
+    return {
+      type: 'order', byLabel: true, prompt: 'Escucha y ordena las palabras de la frase.', listen: sentence, items: mixed,
+      hint: '¿Quién hace la acción? Esa palabra suele ir primero.', explain: en(sentence),
+    };
+  };
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+  // ---------- Kids Can! 5 · Unit 1 · Adventure sports ----------
+  // Words from the pupil's book, Unit 1 (Lesson 1 and Lesson 4). Pictures are emoji.
+  const KC5_U1 = words('boots, 🥾, botas; flippers, 🩴, aletas; helmet, ⛑️, casco; mask, 🥽, gafas de buceo; go caving, 🦇, hacer espeleología; go kayaking, 🛶, hacer kayak; go rock climbing, 🧗, hacer escalada; go scuba diving, 🤿, hacer submarinismo; go snowboarding, 🏂, hacer snowboard; go surfing, 🏄, hacer surf; life jacket, 🦺, chaleco salvavidas; wetsuit, 🩱, traje de neopreno; knee pads, 🦵, rodilleras; harness, 🧷, arnés; rope, 🪢, cuerda; first aid kit, 🩹, botiquín');
+  // spelling: the activity word of "go …" ("go kayaking" → kayaking) and one-word items
+  const KC5_U1_SPELL = KC5_U1.map((w) => (w.en.startsWith('go ') ? { ...w, en: w.en.split(' ').pop(), say: w.en } : w));
+  const SPORTS = KC5_U1.filter((w) => w.en.startsWith('go ')).map((w) => w.en.slice(3)); // caving, rock climbing…
+  const TIMES = ['at the weekend', 'in the morning', 'on Sunday', 'on Monday', 'on Saturday'];
+  // present simple. he: third person singular (goes / doesn't / Does)
+  const PS_SUBJ = [['I', 0], ['You', 0], ['We', 0], ['They', 0], ['My brother and sister', 0], ['Tom', 1], ['Emma', 1], ['My mum', 1], ['My grandpa', 1]];
+  const PS_ASK = [['you', 0, 'I'], ['they', 0, 'they'], ['your friends', 0, 'they'], ['she', 1, 'she'], ['he', 1, 'he'], ['Tom', 1, 'he'], ['Emma', 1, 'she'], ['your sister', 1, 'she']];
+  const RULE_S = 'Con he/she (Tom, my mum…) el verbo añade -s: goes. Con I/you/we/they no cambia: go.';
+  const RULE_S_NEG = 'En negativa: don\'t + verbo con I/you/we/they, doesn\'t + verbo con he/she (y el verbo ya no lleva -s).';
+  const RULE_S_Q = 'Para preguntar: Do con I/you/we/they, Does con he/she. Se responde con do / does: Yes, she does. No, I don\'t.';
+  const psAffirm = () => {
+    const [s, he] = R.pick(PS_SUBJ), sp = R.pick(SPORTS), t = R.pick(TIMES), right = he ? 'goes' : 'go';
+    return { gap: `${s} ___ ${sp} ${t}.`, right, wrong: [he ? 'go' : 'goes', 'going'], full: `${s} ${right} ${sp} ${t}.`, rule: `«${t}» es una costumbre: presente simple. ${RULE_S}`, hint: '¿Es una costumbre? ¿Quién lo hace?' };
+  };
+  const psNeg = () => {
+    const [s, he] = R.pick(PS_SUBJ), sp = R.pick(SPORTS), t = R.pick(TIMES), right = he ? 'doesn\'t' : 'don\'t';
+    return { gap: `${s} ___ go ${sp} ${t}.`, right, wrong: [he ? 'don\'t' : 'doesn\'t', he ? 'isn\'t' : 'aren\'t'], full: `${s} ${right} go ${sp} ${t}.`, rule: RULE_S_NEG, hint: '¿Es he/she o I/you/we/they?' };
+  };
+  const psQuestion = () => {
+    const [s, he] = R.pick(PS_ASK), sp = R.pick(SPORTS), t = R.pick(TIMES), right = he ? 'Does' : 'Do';
+    return { gap: `___ ${s} go ${sp} ${t}?`, right, wrong: [he ? 'Do' : 'Does', he ? 'Is' : 'Are'], full: `${right} ${s} go ${sp} ${t}?`, rule: RULE_S_Q, hint: '¿Es he/she o I/you/we/they?' };
+  };
+  const psShort = () => {
+    const [s, he, p] = R.pick(PS_ASK), sp = R.pick(SPORTS), yes = R.pick([true, false]);
+    const ask = `${he ? 'Does' : 'Do'} ${s} go ${sp}?`, does = p === 'he' || p === 'she';
+    const right = yes ? `${p} ${does ? 'does' : 'do'}` : `${p} ${does ? 'doesn\'t' : 'don\'t'}`;
+    const be = p === 'I' ? 'am' : does ? 'is' : 'are', beNot = p === 'I' ? '\'m not' : does ? 'isn\'t' : 'aren\'t';
+    const wrong = yes ? [`${p} ${does ? 'do' : 'does'}`, `${p} ${be}`] : [`${p} ${does ? 'don\'t' : 'doesn\'t'}`, `${p}${p === 'I' ? '' : ' '}${beNot}`];
+    const yn = yes ? 'Yes' : 'No';
+    return { gap: `${ask} ${yn}, ___.`, right, wrong, full: `${ask} ${yn}, ${right}.`, rule: RULE_S_Q, hint: 'La respuesta corta usa el mismo verbo que la pregunta: Do… → do, Does… → does.' };
+  };
+  // present continuous: am / is / are + -ing
+  const PC_SUBJ = [['I', 'am'], ['You', 'are'], ['We', 'are'], ['They', 'are'], ['Daisy and Tom', 'are'], ['Tom', 'is'], ['Daisy', 'is'], ['Hugo', 'is'], ['My sister', 'is']];
+  const PC_DO = [
+    ...['boots', 'flippers', 'a helmet', 'a mask', 'a life jacket', 'a wetsuit', 'knee pads', 'a harness'].map((o) => ['wear', 'wears', 'wearing', o]),
+    ...['a rope', 'a first aid kit', 'a harness'].map((o) => ['carry', 'carries', 'carrying', o]),
+    ['surf', 'surfs', 'surfing', ''], ['climb', 'climbs', 'climbing', ''], ['snowboard', 'snowboards', 'snowboarding', ''], ['dive', 'dives', 'diving', ''],
+  ];
+  const NOW = (s) => R.pick([`Look! ${s}`, `${s.replace(/\.$/, '')} now.`, `${s.replace(/\.$/, '')} at the moment.`]);
+  const RULE_C = 'Look!, now y at the moment = está pasando ahora: am/is/are + verbo con -ing.';
+  const NOT = { am: '\'m not', is: 'isn\'t', are: 'aren\'t' };
+  const line = (...parts) => parts.filter(Boolean).join(' ');
+  const pcAffirm = () => {
+    const [s, be] = R.pick(PC_SUBJ), [base, third, ing, o] = R.pick(PC_DO), right = `${be} ${ing}`;
+    const full = NOW(`${line(s, right, o)}.`), gap = full.replace(right, '___');
+    return { gap, right, wrong: [be === 'is' ? third : base, `${be === 'is' ? 'are' : 'is'} ${ing}`], full, rule: RULE_C, hint: '¿Está pasando ahora mismo?' };
+  };
+  const pcNeg = () => {
+    const [s, be] = R.pick(PC_SUBJ), [base, , ing, o] = R.pick(PC_DO);
+    const short = (b) => (s === 'I' ? `I'm not ${ing}` : `${s} ${NOT[b]} ${ing}`);
+    const right = short(be), full = NOW(`${line(right, o)}.`), gap = full.replace(right, '___');
+    const other = s === 'I' ? `I isn't ${ing}` : short(be === 'is' ? 'are' : 'is');
+    return { gap, right, wrong: [other, `${s} ${be === 'is' ? 'doesn\'t' : 'don\'t'} ${base}`], full, rule: `En negativa: I'm not, he/she isn't, you/we/they aren't + verbo con -ing. ${RULE_C}`, hint: '¿Está pasando ahora mismo?' };
+  };
+  const pcWhat = () => {
+    const [s, be, verb] = R.pick([['Tom', 'is'], ['Daisy', 'is'], ['your sister', 'is'], ['you', 'are'], ['they', 'are'], ['Daisy and Tom', 'are']].map((x) => [...x, R.pick(['doing', 'wearing', 'carrying'])]));
+    return { gap: `What ___ ${s} ${verb}?`, right: be, wrong: [be === 'is' ? 'are' : 'is', be === 'is' ? 'does' : 'do'], full: `What ${be} ${s} ${verb}?`, rule: `Para preguntar qué está pasando: What + am/is/are + ${s} + -ing. ${s} → ${be}.`, hint: '¿Es una persona (is) o varias (are)?' };
+  };
+  const U1_FORMS = [psAffirm, psNeg, psQuestion, psShort, pcAffirm, pcNeg, pcWhat];
+  const gU1Form = () => formQ(R.pick(U1_FORMS)());
+  // order the words: 4–7 words, from both halves
+  const gU1Order = () => {
+    let s;
+    do {
+      s = R.pick([
+        () => { const [p, he] = R.pick(PS_SUBJ); return `${p} ${he ? 'goes' : 'go'} ${R.pick(SPORTS)} ${R.pick(TIMES)}.`; },
+        () => { const [p, he] = R.pick(PS_ASK); return `${he ? 'Does' : 'Do'} ${p} go ${R.pick(SPORTS)}?`; },
+        () => { const [p, be] = R.pick(PC_SUBJ), [, , ing, o] = R.pick(PC_DO); return `${line(p, be, ing, o)}.`; },
+      ])();
+    } while (s.split(' ').length < 4 || s.split(' ').length > 7);
+    return orderQ(cap(s));
+  };
+
+  // ---------- Kids Can! 5 · Unit 2 · Endangered animals ----------
+  // Words from the pupil's book, Unit 2 (Lesson 1).
+  const KC5_U2 = words('grasslands, 🌾, sabana; ocean, 🌊, océano; polar region, 🧊, región polar; dolphin, 🐬, delfín; hippo, 🦛, hipopótamo; lion, 🦁, león; penguin, 🐧, pingüino; polar bear, 🐻‍❄️, oso polar; rhino, 🦏, rinoceronte; whale, 🐋, ballena');
+  // Approximate values for adults: weight in kg, top speed in km/h. A comparison
+  // is only asked when one value is at least 1.5 × the other, so it is always true
+  // (close or disputed pairs, such as rhino and hippo weight, are never asked).
+  const WILD = {
+    whale: { pl: 'whales', kg: 30000, kmh: 25 }, dolphin: { pl: 'dolphins', kg: 200, kmh: 35 },
+    penguin: { pl: 'penguins', kg: 20, kmh: 8 }, lion: { pl: 'lions', kg: 190, kmh: 80 },
+    rhino: { pl: 'rhinos', kg: 2300, kmh: 50 }, 'polar bear': { pl: 'polar bears', kg: 450, kmh: 35 },
+    hippo: { pl: 'hippos', kg: 1800, kmh: 30 },
+  };
+  const MEASURED = [['big', 'kg', 1], ['heavy', 'kg', 1], ['small', 'kg', -1], ['fast', 'kmh', 1], ['slow', 'kmh', -1]];
+  // adjectives that cannot be measured: only clearly true pairs [more, less]
+  const CURATED = {
+    fierce: [['lion', 'penguin'], ['polar bear', 'penguin'], ['lion', 'dolphin'], ['polar bear', 'dolphin'], ['polar bear', 'whale']],
+    scary: [['lion', 'penguin'], ['polar bear', 'penguin'], ['lion', 'dolphin']],
+    noisy: [['lion', 'rhino']],
+  };
+  const truePairs = (() => {
+    const out = [], names = Object.keys(WILD);
+    MEASURED.forEach(([adj, k, dir]) => names.forEach((a) => names.forEach((b) => {
+      const x = WILD[a][k], y = WILD[b][k];
+      if (a !== b && (dir > 0 ? x >= 1.5 * y : y >= 1.5 * x)) out.push([a, b, adj]);
+    })));
+    Object.entries(CURATED).forEach(([adj, ps]) => ps.forEach(([a, b]) => out.push([a, b, adj])));
+    return out;
+  })();
+  // comparatives of short adjectives
+  const compare = (adj) => {
+    if (adj.endsWith('y')) return { c: `${adj.slice(0, -1)}ier`, why: `Si acaba en -y, la y cambia a i y se añade -er: ${adj} → ${adj.slice(0, -1)}ier.` };
+    if (adj.endsWith('e')) return { c: `${adj}r`, why: `Si acaba en -e, solo se añade -r: ${adj} → ${adj}r.` };
+    if (/[^aeiou][aeiou][^aeiouwxy]$/.test(adj)) return { c: `${adj}${adj.slice(-1)}er`, why: `${adj} dobla la última letra: ${adj} → ${adj}${adj.slice(-1)}er.` };
+    return { c: `${adj}er`, why: `Los adjetivos cortos añaden -er: ${adj} → ${adj}er.` };
+  };
+  const superl = (adj) => compare(adj).c.replace(/er$/, 'est');
+  const RULE_THAN = 'Para comparar: adjetivo + -er + than.';
+  // a true sentence: [more, less, adj]; plural or singular; negatives swap the pair
+  const animalSentence = () => {
+    const [a, b, adj] = R.pick(truePairs), plural = R.pick([true, false]), neg = R.int(0, 3) === 0;
+    const [x, y] = neg ? [b, a] : [a, b];
+    const np = (n) => (plural ? WILD[n].pl : `a ${n}`);
+    const be = plural ? (neg ? 'aren\'t' : 'are') : (neg ? 'isn\'t' : 'is');
+    return { x: np(x), y: np(y), be, plural, neg, adj, c: compare(adj).c };
+  };
+  const gU2Form = () => {
+    const s = animalSentence(), full = `${cap(s.x)} ${s.be} ${s.c} than ${s.y}.`;
+    if (R.int(0, 2) === 0) { // the verb: is / are
+      const right = s.be, other = s.plural ? (s.neg ? 'isn\'t' : 'is') : (s.neg ? 'aren\'t' : 'are');
+      return formQ({ gap: `${cap(s.x)} ___ ${s.c} than ${s.y}.`, right, wrong: [other], full, rule: `is para uno (a rhino), are para varios (rhinos). ${RULE_THAN}`, hint: '¿Es un animal o varios?' });
+    }
+    // typical mistakes: "more big", "biggest"; for -y adjectives "noisyer"
+    const wrong = s.adj.endsWith('y') ? [`${s.adj}er`, `more ${s.adj}`] : [`more ${s.adj}`, superl(s.adj)];
+    return formQ({
+      gap: `${cap(s.x)} ${s.be} ___ than ${s.y}. (${s.adj})`, right: s.c, wrong, full,
+      rule: `${compare(s.adj).why} ${RULE_THAN}`, hint: 'Adjetivo corto: -er + than.',
+    });
+  };
+  const gU2Order = () => {
+    let s, txt;
+    do { s = animalSentence(); txt = `${cap(s.x)} ${s.be} ${s.c} than ${s.y}.`; } while (txt.split(' ').length > 8);
+    return orderQ(txt);
+  };
+
   // ---------- islands ----------
   const COLORS = ['#ff6fb1', '#2fd9a4', '#8b6cff', '#ffd23f', '#ff9d3d', '#58c4ff', '#ff7a59', '#7d8cff', '#c58bff', '#4fd1c5'];
   const island = (section, i, id, title, name, emoji, missions) => ({ id, title, planet: name, emoji, section, young: section === 'n0', color: COLORS[i % COLORS.length], missions });
@@ -365,6 +534,18 @@
     island('n3', 5, 'e3stress', 'Word stress', 'Drum Island', '🥁', [M('fuerte', 'La parte fuerte', 'ba·NA·na', gStress, 6)]),
     island('n3', 6, 'e3th', 'TH sounds', 'Tongue Island', '👅', [M('th', 'think o sink', 'La lengua entre los dientes', gSoundSet(TH, 'Escucha. ¿Has oído «th»? Elige la palabra.'), 6)]),
     island('n3', 7, 'e3homo', 'Homophones', 'Mirror Island', '🪞', [M('iguales', 'Suenan igual', 'sea y see, pear y pair', gHomophone, 6)]),
+
+    // Kids Can! 5 (Macmillan pupil's book), one island per unit, all open (free section)
+    { ...island('kc5', 0, 'kc5u1', 'Adventure sports', 'Adventure Island', '🧗', [
+      listenM(KC5_U1, 4), readM(KC5_U1), spellM(KC5_U1_SPELL),
+      M('forma', 'Elige la forma', 'go / goes, is wearing…', gU1Form, 6),
+      M('ordena', 'Ordena la frase', 'Escucha y ordena las palabras', gU1Order, 4),
+    ]), n: 1 },
+    { ...island('kc5', 1, 'kc5u2', 'Endangered animals', 'Wild Island', '🦏', [
+      listenM(KC5_U2, 4), readM(KC5_U2), spellM(KC5_U2),
+      M('forma', 'Elige la forma', 'bigger, heavier, is / are…', gU2Form, 6),
+      M('ordena', 'Ordena la frase', 'Escucha y ordena las palabras', gU2Order, 4),
+    ]), n: 2 },
   ];
 
   // ---------- seas (levels) ----------
@@ -380,9 +561,17 @@
     tagline: 'De Infantil a 6.º: escucha, pronuncia y aprende palabras',
     grades: ['i3', 'i4', 'i5', '1', '2', '3', '4', '5', '6'],
     units: UNITS,
-    sections: LEVELS.map(([name, emoji, sea], i) => ({
-      id: `n${i}`, key: `ingles.n${i}`, level: i, young: i === 0, emoji, title: `Nivel ${name} · ${sea}`, subtitle: SUBTITLES[i],
-      exam: i === 0 ? { title: 'El Gran Reto', label: 'Un poco de todo', emoji: '⚓', rounds: 10 } : { title: `Examen del nivel ${name}`, label: 'Examen', emoji: '⚓', rounds: 10 },
-    })),
+    sections: [
+      ...LEVELS.map(([name, emoji, sea], i) => ({
+        id: `n${i}`, key: `ingles.n${i}`, level: i, young: i === 0, emoji, title: `Nivel ${name} · ${sea}`, subtitle: SUBTITLES[i],
+        exam: i === 0 ? { title: 'El Gran Reto', label: 'Un poco de todo', emoji: '⚓', rounds: 10 } : { title: `Examen del nivel ${name}`, label: 'Examen', emoji: '⚓', rounds: 10 },
+      })),
+      // a textbook sea: only for 5.º, every island open, its exam opens no level
+      {
+        id: 'kc5', key: 'ingles.kc5', free: true, grades: ['5'], young: false, emoji: '📗', title: 'Kids Can! 5 · Pupil\'s Book',
+        subtitle: 'Unidad 1 Adventure sports · Unidad 2 Endangered animals',
+        exam: { title: 'Examen Kids Can! 5', label: 'Examen', emoji: '⚓', rounds: 10 },
+      },
+    ],
   };
 })();

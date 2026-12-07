@@ -11,7 +11,10 @@
   const TH = S.themeOf; // visual world of a subject (core.js)
   // A subject may split its units in sections (u.section), each with its own exam.
   // Without sections it is one section whose exam result is saved under the subject id.
-  const sectionsOf = (sub) => sub.sections || [{ id: null, key: sub.id }];
+  // A section with grades (e.g. a textbook sea, ['5']) exists only for those school
+  // years; a player with no school year sees it.
+  const forMe = (sec) => !sec.grades || !me || !me.curso || sec.grades.includes(me.curso);
+  const sectionsOf = (sub) => (sub.sections ? sub.sections.filter(forMe) : [{ id: null, key: sub.id }]);
   const unitsOf = (sub, sec) => (sec.id ? sub.units.filter((u) => u.section === sec.id) : sub.units);
   const examOf = (sub, sec) => Object.assign({}, TH(sub).exam, sub.exam, sec && sec.exam);
   const unitLabel = (sub, u) => (sub.young || !u.n ? u.title : `Unidad ${u.n} · ${u.title}`);
@@ -280,7 +283,8 @@
   function map(sub) {
     const terms = sectionsOf(sub), th = TH(sub);
     // the level of the player's school year comes first; otherwise the first open term not passed
-    const current = terms.find((s) => s.level !== undefined && s.level === myLevel())
+    const current = terms.find((s) => s.grades && me.curso && s.grades.includes(me.curso))
+      || terms.find((s) => s.level !== undefined && s.level === myLevel())
       || terms.find((s) => !s.free && secOpen(sub, s) && !passed(s.key)) || terms[0];
     const isOpen = (sec) => (openSecs[sub.id] && sec.key in openSecs[sub.id] ? openSecs[sub.id][sec.key] : sec === current);
     const pool = current.id ? unitsOf(sub, current) : sub.units;
@@ -614,7 +618,8 @@
         store.save();
         const weak = [...new Set(log.filter((r) => !r.first).map((r) => r.unit))];
         const stars = examStars(nota);
-        const terms = termSecs(ses.sub), nextTerm = ses.sec.final ? null : terms[terms.indexOf(terms.find((t) => t.key === key)) + 1];
+        // a free section (always open, e.g. a textbook sea) opens nothing when passed
+        const terms = termSecs(ses.sub), nextTerm = ses.sec.final || ses.sec.free ? null : terms[terms.indexOf(terms.find((t) => t.key === key)) + 1];
         const unlock = nota < PASS ? `<div class="levelup warn">Necesitas un ${PASS} para aprobar${nextTerm ? ` y abrir el ${nextTerm.title}` : ''}. ¡Repasa y vuelve a intentarlo!</div>`
           : ses.sec.final ? '<div class="levelup">🏆 ¡Has aprobado el curso entero!</div>'
             : nextTerm ? `<div class="levelup">🔓 ¡Se abre el ${nextTerm.title}!</div>`
