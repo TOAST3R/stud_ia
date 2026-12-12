@@ -415,6 +415,35 @@
       { id: 'angulos', title: 'El ángulo que falta', desc: 'Suman 180° (y 360° en un cuadrilátero)', rounds: 5, gen: gMissingAngle },
     ] },
   );
+
+  // =====================================================================
+  // Fewer planets: the 1.er trimestre had one planet per workbook session (21 in
+  // all). Sessions on the same topic share a planet now; every mission keeps its
+  // stars (m.key) and its place in the session order.
+  // =====================================================================
+  function merge(id, title, planet, emoji, color, ids) {
+    const parts = ids.map((x) => {
+      const u = sub.units.find((y) => y.id === x);
+      if (!u) throw new Error(`mates5: no unit ${x}`);
+      return u;
+    });
+    const used = new Set();
+    const missions = parts.flatMap((u) => u.missions.map((m) => {
+      const mid = used.has(m.id) ? `${u.id}-${m.id}` : m.id;
+      used.add(mid);
+      return Object.assign({}, m, { id: mid, key: m.key || `${u.id}.${m.id}`, desc: u.n ? `Sesión ${u.n} · ${m.desc}` : m.desc });
+    }));
+    const at = sub.units.indexOf(parts[0]);
+    sub.units = sub.units.filter((u) => !parts.includes(u));
+    sub.units.splice(at, 0, { id, section: 'c1', title, planet, emoji, color, missions });
+  }
+  merge('sumas', 'Sumas y restas', 'Planeta Baraja', '🃏', '#ff9d3d', ['u3', 'u4', 'u5', 'u10']);
+  merge('estimar', 'Estimamos y redondeamos', 'Nebulosa Tinta', '🌍', '#4fd1c5', ['u6', 'u11']);
+  merge('multiplicar', 'Multiplicamos', 'Taller Rectángulo', '🔲', '#ff7a59', ['u7', 'u8']);
+  merge('trucosx', 'Multiplicaciones con truco', 'Estrella 1001', '🔮', '#ff6fb1', ['u9', 'u14', 'u15']);
+  merge('cuadrados', 'Números cuadrados', 'Planeta Cuadrado', '🟪', '#8b6cff', ['u12', 'u13', 'u20']);
+  merge('dividir', 'Dividimos descomponiendo y repartiendo', 'Fábrica de Paquetes', '📦', '#58c4ff', ['u16', 'u17', 'u18', 'u19']);
+
   S.kit.shape = shape; // lets the automated tests check the geoboard goals
   S.kit.geoGoals = { QUADS, TRIS };
 })();

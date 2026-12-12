@@ -29,7 +29,8 @@
   const LEVEL_OF = { i3: 0, i4: 0, i5: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3 };
   const myLevel = () => LEVEL_OF[me.curso] ?? 0;
 
-  const starKey = (sub, u, m) => `${sub.id}.${u.id}.${m.id}`;
+  // m.key: a mission moved to another planet keeps the stars it had (key 'unit.mission')
+  const starKey = (sub, u, m) => `${sub.id}.${m.key || `${u.id}.${m.id}`}`;
   const totalStars = (p) => Object.values((p || me).stars).reduce((a, b) => a + b, 0);
   const rank = () => RANKS.filter((r) => totalStars() >= r[0]).pop()[1];
   const starIcons = (n) => `<span class="st">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;

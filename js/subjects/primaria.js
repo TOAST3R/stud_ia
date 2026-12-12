@@ -518,7 +518,7 @@
   trimestres(S.subjects.mates3, [['numeros', 'sumas', 'angulos', 'multiplicacion'], ['division', 'figuras'], ['fracciones', 'medida', 'tiempo', 'cuerpos']]);
   trimestres(S.subjects.mates4, [['numeros', 'sumas', 'multiplicacion'], ['division', 'geometria', 'fracciones'], ['decimales', 'medida', 'datos', 'cuerpos']]);
   trimestres(S.subjects.mates5, [
-    ['est', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11', 'u12', 'u13', 'u14', 'u15', 'u16', 'u17', 'u18', 'u19', 'u20', 'divisiones', 'geoplano'],
+    ['est', 'sumas', 'estimar', 'multiplicar', 'trucosx', 'cuadrados', 'dividir', 'divisiones', 'geoplano'],
     ['divisibilidad', 'fracciones', 'decimales', 'potencias'], ['geometria', 'medida', 'tiempo', 'datos'],
   ], ['Cuadernillo 1 de Innovamat, divisiones y geometría', 'Divisibilidad, fracciones, decimales y potencias', 'Geometría, medida, tiempo y estadística']);
   trimestres(S.subjects.mates6, [['numeros', 'divisibilidad', 'enteros'], ['fracciones', 'decimales', 'potencias'], ['proporcion', 'medida', 'datos']]);
