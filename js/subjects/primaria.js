@@ -528,6 +528,7 @@
 
   // 5.º keeps its own file; it only needs the school year so it shows first for 5.º
   S.subjects.mates5.grades = ['5'];
+  S.subjects.mates5.openAll = true; // many planets: jump to any of them, and to any exam
   S.subjects.mates5.ages = [9, 11];
   S.subjects.numeros.grades = ['i3', 'i4', 'i5'];
   S.subjects.numeros.ages = [3, 6];

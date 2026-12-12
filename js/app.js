@@ -49,6 +49,8 @@
   // (every mission with at least one star) and the term exam when all planets
   // are done. The final exam opens when the three term exams are passed.
   // Anything already played stays open, so older progress is never hidden.
+  // A subject with openAll (5.º) has no locks: every term, planet and exam is open,
+  // and the term exam is only suggested once its planets are done.
   const PASS = 5;
   const missionsOf = (u) => u.missions.filter((m) => !m.arcade);
   const unitStars = (sub, u) => u.missions.reduce((a, m) => a + (me.stars[starKey(sub, u, m)] || 0), 0);
@@ -56,20 +58,23 @@
   const passed = (key) => (me.exams[key] ?? -1) >= PASS;
   const termSecs = (sub) => sectionsOf(sub).filter((s) => !s.free);
   function secOpen(sub, sec) {
-    if (sec.free) return true;
+    if (sec.free || sub.openAll) return true;
     if (sec.level !== undefined && sec.level <= myLevel()) return true;
     const terms = termSecs(sub), i = terms.indexOf(sec);
     return i <= 0 || passed(terms[i - 1].key) || unitsOf(sub, sec).some((u) => unitStars(sub, u)) || me.exams[sec.key] !== undefined;
   }
   function unitOpen(sub, u) {
     const sec = sectionsOf(sub).find((s) => !s.id || s.id === u.section);
-    if (sec.free) return true;
+    if (sec.free || sub.openAll) return true;
     if (!secOpen(sub, sec)) return false;
     const units = unitsOf(sub, sec), i = units.indexOf(u);
     return i <= 0 || unitDone(sub, units[i - 1]) || unitStars(sub, u) > 0;
   }
-  const examOpen = (sub, sec) => secOpen(sub, sec) && (unitsOf(sub, sec).every((u) => unitDone(sub, u)) || me.exams[sec.key] !== undefined);
-  const finalOpen = (sub) => !!sub.final && (termSecs(sub).every((s) => passed(s.key)) || me.exams[sub.final.key] !== undefined);
+  // examEarned: the planets are done (when to suggest the exam); examOpen: it can be played
+  const examEarned = (sub, sec) => secOpen(sub, sec) && (unitsOf(sub, sec).every((u) => unitDone(sub, u)) || me.exams[sec.key] !== undefined);
+  const examOpen = (sub, sec) => !!sub.openAll || examEarned(sub, sec);
+  const finalEarned = (sub) => !!sub.final && (termSecs(sub).every((s) => passed(s.key)) || me.exams[sub.final.key] !== undefined);
+  const finalOpen = (sub) => !!sub.final && (!!sub.openAll || finalEarned(sub));
   function toast(msg) {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
     const t = document.createElement('div');
@@ -622,11 +627,11 @@
         const weak = [...new Set(log.filter((r) => !r.first).map((r) => r.unit))];
         const stars = examStars(nota);
         // a free section (always open, e.g. a textbook sea) opens nothing when passed
-        const terms = termSecs(ses.sub), nextTerm = ses.sec.final || ses.sec.free ? null : terms[terms.indexOf(terms.find((t) => t.key === key)) + 1];
+        const terms = termSecs(ses.sub), nextTerm = ses.sec.final || ses.sec.free || ses.sub.openAll ? null : terms[terms.indexOf(terms.find((t) => t.key === key)) + 1];
         const unlock = nota < PASS ? `<div class="levelup warn">Necesitas un ${PASS} para aprobar${nextTerm ? ` y abrir el ${nextTerm.title}` : ''}. ¡Repasa y vuelve a intentarlo!</div>`
           : ses.sec.final ? '<div class="levelup">🏆 ¡Has aprobado el curso entero!</div>'
             : nextTerm ? `<div class="levelup">🔓 ¡Se abre el ${nextTerm.title}!</div>`
-              : ses.sub.final ? '<div class="levelup">🔓 ¡Ya puedes hacer el examen final de curso!</div>' : '';
+              : ses.sub.final && !ses.sub.openAll ? '<div class="levelup">🔓 ¡Ya puedes hacer el examen final de curso!</div>' : '';
         result({
           ses, earned,
           head: young ? (stars === 3 ? '¡Reto superado!' : stars === 2 ? '¡Muy bien!' : '¡Buen intento!')
@@ -687,7 +692,7 @@
       else if (nu && nu.section === ses.unit.section && unitOpen(ses.sub, nu)) nextUp = { u: nu, m: nu.missions[0] };
       else {
         const sec = sectionsOf(ses.sub).find((x) => !x.id || x.id === ses.unit.section);
-        if (sec && sec.exam !== false && examOpen(ses.sub, sec) && me.exams[sec.key] === undefined) examUp = sec;
+        if (sec && sec.exam !== false && examEarned(ses.sub, sec) && me.exams[sec.key] === undefined) examUp = sec;
       }
     }
     render(`<section class="result">
@@ -730,9 +735,9 @@
     const nextStep = (s) => {
       const u = s.units.find((x) => x.section !== 'arcade' && unitOpen(s, x) && !unitDone(s, x));
       if (u) return `${TH(s).words.next}: <b>${u.emoji} ${u.planet}</b>`;
-      const sec = termSecs(s).find((x) => examOpen(s, x) && !passed(x.key));
+      const sec = termSecs(s).find((x) => examEarned(s, x) && !passed(x.key));
       if (sec) return `Te toca: <b>📝 ${examOf(s, sec).title}</b>`;
-      if (s.final && finalOpen(s) && !passed(s.final.key)) return 'Te toca: <b>🏆 Examen final de curso</b>';
+      if (s.final && finalEarned(s) && !passed(s.final.key)) return 'Te toca: <b>🏆 Examen final de curso</b>';
       return s.final && passed(s.final.key) ? '<b>🏆 ¡Curso completado!</b>' : '';
     };
     const card = (s) => {
