@@ -416,7 +416,10 @@
     const ex = isFinal ? sub.final : examOf(sub, sec);
     const units = isFinal ? sub.units.filter((u) => u.section !== 'arcade') : unitsOf(sub, sec);
     const all = units.flatMap((u) => u.missions.filter((m) => !m.arcade).map((m) => ({ unit: u, make: () => m.gen(1) })));
-    const queue = R.shuffle(units).map((u) => R.pick(all.filter((x) => x.unit === u))).filter(Boolean).slice(0, ex.rounds);
+    // exam.focus: ids of units that always get 2 questions (from different missions)
+    const focus = (!isFinal && ex.focus) || [];
+    const queue = units.filter((u) => focus.includes(u.id)).flatMap((u) => R.shuffle(all.filter((x) => x.unit === u)).slice(0, 2));
+    queue.push(...R.shuffle(units.filter((u) => !focus.includes(u.id))).map((u) => R.pick(all.filter((x) => x.unit === u))).filter(Boolean).slice(0, ex.rounds - queue.length));
     while (queue.length < ex.rounds) queue.push(R.pick(all));
     play({ sub, sec, exam: true, queue: R.shuffle(queue), title: ex.title, color: '#8b6cff' });
   }

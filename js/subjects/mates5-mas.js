@@ -84,7 +84,7 @@
       });
     }
     if (labels.angles) {
-      P.forEach((p, i) => { const m = out(p, -22); body += `<text x="${m[0].toFixed(1)}" y="${(m[1] + 5).toFixed(1)}" text-anchor="middle" class="t small red">${labels.angles[i]}°</text>`; });
+      P.forEach((p, i) => { const m = out(p, -22); body += `<text x="${m[0].toFixed(1)}" y="${(m[1] + 5).toFixed(1)}" text-anchor="middle" class="t small red">${typeof labels.angles[i] === 'number' ? labels.angles[i] + '°' : labels.angles[i]}</text>`; });
     }
     return svg(240, 150, body);
   }

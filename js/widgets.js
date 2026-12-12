@@ -321,11 +321,12 @@
   // ---------------------------------------------------------------
   // pick: tap exactly ch.count of the ch.items, or, with ch.targets [indexes],
   // exactly those items (sorting: "toca todos los que vuelan").
+  // ch.layout 'shapes' (3 big drawings per row) or 'words' (word buttons).
   // ---------------------------------------------------------------
   W.pick = function (ch, el, ctx) {
     const picked = new Set();
     let attempts = 0, mistakes = 0, over = false;
-    el.innerHTML = `<div class="pickgrid">${ch.items.map((h, i) =>
+    el.innerHTML = `<div class="pickgrid${ch.layout ? ' ' + ch.layout : ''}">${ch.items.map((h, i) =>
       `<button type="button" class="pk" data-i="${i}">${h}</button>`).join('')}</div>`;
     const pks = [...el.querySelectorAll('.pk')];
     el.addEventListener('click', (e) => {
@@ -690,5 +691,98 @@
     });
     paint();
     return {};
+  };
+
+  // ---------------------------------------------------------------
+  // geoboard: tap the pegs of a dot grid to draw a polygon of ch.sides corners;
+  // it closes by itself on the last corner. Points are [column, row].
+  //   ch.n       pegs per side (default 5)
+  //   ch.test(points) → '' if right, or a message that says what was drawn
+  //   ch.example one right answer [[c, r]…], drawn in blue if the player fails
+  // Shapes that are not polygons (crossed sides, three corners in a line) are
+  // sent back without using up an attempt.
+  // ---------------------------------------------------------------
+  const gsub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const gcross = (u, v) => u[0] * v[1] - u[1] * v[0];
+  function segsMeet(p1, p2, q1, q2) {
+    const d1 = gcross(gsub(p2, p1), gsub(q1, p1)), d2 = gcross(gsub(p2, p1), gsub(q2, p1));
+    const d3 = gcross(gsub(q2, q1), gsub(p1, q1)), d4 = gcross(gsub(q2, q1), gsub(p2, q1));
+    if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+    const on = (a, b, p) => gcross(gsub(b, a), gsub(p, a)) === 0 && Math.min(a[0], b[0]) <= p[0] && p[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= p[1] && p[1] <= Math.max(a[1], b[1]);
+    return on(p1, p2, q1) || on(p1, p2, q2) || on(q1, q2, p1) || on(q1, q2, p2);
+  }
+  // why a closed shape is not a proper polygon ('' if it is one)
+  S.polygonProblem = function (pts) {
+    const k = pts.length;
+    for (let i = 0; i < k; i++) {
+      if (gcross(gsub(pts[(i + 1) % k], pts[i]), gsub(pts[(i + 2) % k], pts[(i + 1) % k])) === 0) return 'Tres esquinas seguidas están en línea recta: eso no es una esquina. ¡Muévela!';
+    }
+    for (let i = 0; i < k; i++) for (let j = i + 2; j < k; j++) {
+      if (i === 0 && j === k - 1) continue;
+      if (segsMeet(pts[i], pts[i + 1], pts[j], pts[(j + 1) % k])) return 'Los lados se cruzan: así no es un polígono. ¡Deshaz y prueba otro orden!';
+    }
+    return '';
+  };
+  W.geoboard = function (ch, el, ctx) {
+    const n = ch.n || 5, G = 58, P = 26, size = P * 2 + G * (n - 1);
+    const pts = [];
+    let attempts = 0, mistakes = 0, over = false, state = '', shown = null;
+    const at = ([c, r]) => `${P + c * G},${P + r * G}`;
+    const has = (c, r) => pts.findIndex((p) => p[0] === c && p[1] === r);
+    function paint() {
+      const closed = pts.length === ch.sides;
+      let b = `<rect x="4" y="4" width="${size - 8}" height="${size - 8}" rx="18" class="gbase"/>`;
+      if (shown) b += `<polygon class="gshape shown" points="${shown.map(at).join(' ')}"/>`;
+      if (pts.length) b += closed ? `<polygon class="gshape ${state}" points="${pts.map(at).join(' ')}"/>` : `<polyline class="gline" points="${pts.map(at).join(' ')}"/>`;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        const k = has(c, r);
+        b += `<circle class="peg${k >= 0 ? ' on' : ''}${k === 0 && !closed ? ' first' : ''}" cx="${P + c * G}" cy="${P + r * G}" r="${k >= 0 ? 9 : 6}"/>`
+          + `<circle class="hit" data-c="${c}" data-r="${r}" cx="${P + c * G}" cy="${P + r * G}" r="${G / 2 - 2}"/>`;
+      }
+      el.innerHTML = `<svg class="geoboard${over ? ' over' : ''}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Geoplano de ${n} por ${n} puntos">${b}</svg>
+        <p class="gcount">${closed ? '✅ Figura cerrada. ¡Compruébala!' : `Esquinas: <b>${pts.length}</b> de ${ch.sides}`}</p>
+        <div class="gtools"><button type="button" class="btn ghost" data-act="undo"${over || !pts.length ? ' disabled' : ''}>↩ Deshacer</button><button type="button" class="btn ghost" data-act="clear"${over || !pts.length ? ' disabled' : ''}>🧹 Borrar</button></div>`;
+      ctx.ready(!over && closed);
+    }
+    el.addEventListener('click', (e) => {
+      if (over) return;
+      const act = e.target.closest('[data-act]');
+      if (act) {
+        if (act.dataset.act === 'undo') pts.pop(); else pts.length = 0;
+        state = ''; sfx.tap(); return paint();
+      }
+      const h = e.target.closest('.hit');
+      if (!h) return;
+      const c = +h.dataset.c, r = +h.dataset.r, k = has(c, r);
+      if (k === pts.length - 1 && k >= 0) pts.pop(); // tap the last corner again to take it back
+      else if (k >= 0 || pts.length >= ch.sides) return sfx.bad();
+      else pts.push([c, r]);
+      state = '';
+      sfx.tap();
+      paint();
+    });
+    ch._draw = (list) => { pts.length = 0; pts.push(...list.map((p) => p.slice())); state = ''; paint(); }; // lets the automated tests play
+    function check() {
+      if (over || pts.length !== ch.sides) return;
+      const bad = S.polygonProblem(pts);
+      if (bad) { state = 'wrong'; paint(); return ctx.fail(bad); }
+      const msg = ch.test(pts.map((p) => p.slice()));
+      if (!msg) {
+        over = true; state = 'ok'; paint();
+        return ctx.done({ first: !mistakes, solved: true });
+      }
+      mistakes++;
+      attempts++;
+      if (attempts >= ctx.maxAttempts) {
+        over = true; state = 'wrong'; shown = ch.example; paint();
+        ch.explain = `${msg} En azul tienes una que sí vale. ${ch.explain || ''}`;
+        return ctx.done({ first: false, solved: false });
+      }
+      state = 'wrong';
+      paint();
+      ctx.fail(msg);
+    }
+    paint();
+    return { check };
   };
 })();

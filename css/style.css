@@ -958,3 +958,40 @@ body[data-theme="ocean"] .boss-tag small { color: #8fd9f0 !important; }
 .nolisten small { color: #7a6aa8; font-size: 12px; }
 .choice.saying { transform: scale(1.08); border-color: var(--sky); box-shadow: 0 0 0 4px var(--sky), 0 6px 0 var(--line); }
 .word-en { font-family: var(--display); font-weight: 400; letter-spacing: .02em; }
+
+/* ---------- 5.º · Planeta Casita: the division house ---------- */
+.casita { display: grid; grid-template-columns: auto auto; justify-content: center; margin: 12px auto 6px; font-weight: 900; font-size: clamp(24px, 7vw, 32px); font-variant-numeric: tabular-nums; }
+.casita > span { padding: 6px 14px; display: flex; align-items: center; gap: 6px; }
+.casita .cd, .casita .cp, .casita .cr { justify-content: flex-end; }
+.casita .cv { border-left: 4px solid var(--ink); border-bottom: 4px solid var(--ink); }
+.casita .cq { border-left: 4px solid transparent; }
+.casita .cp { border-bottom: 3px solid var(--ink); color: #b3402f; }
+.casita .cr { color: #0d6b4d; }
+.pair .op .down { color: #7a4a12; font-size: .85em; width: 100%; text-align: center; }
+.pair .op > span { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.same { color: #b3402f; font-weight: 900; }
+
+/* ---------- 5.º · Planeta Geoplano ---------- */
+.geoboard { display: block; width: min(100%, 320px); height: auto; margin: 4px auto 0; touch-action: manipulation; user-select: none; }
+.geoboard .gbase { fill: #f6e3c6; stroke: #d8b98a; stroke-width: 3; }
+.geoboard .peg { fill: #8a6431; transition: r .1s; pointer-events: none; }
+.geoboard .peg.on { fill: var(--coral); }
+.geoboard .peg.first { fill: var(--violet); }
+.geoboard .hit { fill: transparent; cursor: pointer; }
+.geoboard.over .hit { cursor: default; }
+.geoboard .gline { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.geoboard .gshape { fill: rgba(255, 157, 61, .35); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; pointer-events: none; }
+.geoboard .gshape.ok { fill: rgba(47, 217, 164, .45); stroke: #0d6b4d; }
+.geoboard .gshape.wrong { fill: rgba(255, 90, 110, .3); stroke: #c7203a; }
+.geoboard .gshape.shown { fill: rgba(88, 196, 255, .35); stroke: #145a86; stroke-dasharray: 10 6; }
+.gcount { text-align: center; margin: 6px 0; font-weight: 800; color: var(--ink); }
+.gtools { display: flex; justify-content: center; gap: 10px; margin-bottom: 6px; }
+.gtools .btn { color: var(--ink); border: 2px solid var(--line); background: #fff; padding: 8px 14px; }
+.gtools .btn:disabled { opacity: .45; }
+.pickgrid.shapes { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 420px; }
+.pickgrid.shapes .pk { padding: 6px; }
+.pickgrid.shapes .fig { width: 100%; }
+.pickgrid.words { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+.pickgrid.words .pk { aspect-ratio: auto; min-height: 54px; font-size: 19px; font-weight: 800; color: var(--ink); }
+.fig.mini.big { width: 170px; }
+.pair.steps .op { font-size: clamp(20px, 5.5vw, 26px); color: var(--ink); padding: 10px 8px; }

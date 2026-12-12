@@ -518,10 +518,13 @@
   trimestres(S.subjects.mates3, [['numeros', 'sumas', 'angulos', 'multiplicacion'], ['division', 'figuras'], ['fracciones', 'medida', 'tiempo', 'cuerpos']]);
   trimestres(S.subjects.mates4, [['numeros', 'sumas', 'multiplicacion'], ['division', 'geometria', 'fracciones'], ['decimales', 'medida', 'datos', 'cuerpos']]);
   trimestres(S.subjects.mates5, [
-    ['est', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11', 'u12', 'u13', 'u14', 'u15', 'u16', 'u17', 'u18', 'u19', 'u20'],
+    ['est', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'u11', 'u12', 'u13', 'u14', 'u15', 'u16', 'u17', 'u18', 'u19', 'u20', 'divisiones', 'geoplano'],
     ['divisibilidad', 'fracciones', 'decimales', 'potencias'], ['geometria', 'medida', 'tiempo', 'datos'],
-  ], ['Cuadernillo 1 de Innovamat', 'Divisibilidad, fracciones, decimales y potencias', 'Geometría, medida, tiempo y estadística']);
+  ], ['Cuadernillo 1 de Innovamat, divisiones y geometría', 'Divisibilidad, fracciones, decimales y potencias', 'Geometría, medida, tiempo y estadística']);
   trimestres(S.subjects.mates6, [['numeros', 'divisibilidad', 'enteros'], ['fracciones', 'decimales', 'potencias'], ['proporcion', 'medida', 'datos']]);
+
+  // the 1.er trimestre exam of 5.º always asks 2 questions of each of its new planets
+  Object.assign(S.subjects.mates5.sections[0].exam, { rounds: 12, focus: ['divisiones', 'geoplano'] });
 
   // 5.º keeps its own file; it only needs the school year so it shows first for 5.º
   S.subjects.mates5.grades = ['5'];
